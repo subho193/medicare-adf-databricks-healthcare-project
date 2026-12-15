@@ -1,0 +1,21 @@
+{
+	"name": "ds_postgres_neon_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_postgres_neon_sd",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"table_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "PostgreSqlV2Table",
+		"schema": [],
+		"typeProperties": {
+			"schema": "public",
+			"table": "hospitals"
+		}
+	}
+}
