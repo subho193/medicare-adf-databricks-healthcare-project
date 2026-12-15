@@ -1,0 +1,24 @@
+{
+	"name": "ls_az_sql_db_medicare_sd",
+	"properties": {
+		"description": "This linked service will help ADF to find out the correct Database, Schema, Table inside Azure SQL DB account.",
+		"annotations": [],
+		"type": "AzureSqlDatabase",
+		"typeProperties": {
+			"server": "sn-medicare-sd.database.windows.net",
+			"database": "db-az-sql-medicare-sd",
+			"encrypt": "mandatory",
+			"trustServerCertificate": false,
+			"authenticationType": "SQL",
+			"userName": "subhajitd96",
+			"password": {
+				"type": "AzureKeyVaultSecret",
+				"store": {
+					"referenceName": "ls_key_vault_medicare_sd",
+					"type": "LinkedServiceReference"
+				},
+				"secretName": "az-sql-db-password"
+			}
+		}
+	}
+}
