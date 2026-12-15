@@ -32,7 +32,7 @@
 				}
 			},
 			{
-				"name": "ForEach1",
+				"name": "Ingest All Tables",
 				"type": "ForEach",
 				"dependsOn": [
 					{
@@ -50,7 +50,7 @@
 					},
 					"activities": [
 						{
-							"name": "Set variable1",
+							"name": "Stored_Table_Id",
 							"type": "SetVariable",
 							"dependsOn": [],
 							"policy": {
