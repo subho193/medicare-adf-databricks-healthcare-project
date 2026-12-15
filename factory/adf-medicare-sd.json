@@ -1,0 +1,16 @@
+{
+	"name": "adf-medicare-sd",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "b46b09eb-e918-467b-b992-8d3474877643",
+		"tenantId": "960235fb-49ea-4b30-8c4c-36deabfbb588"
+	}
+}

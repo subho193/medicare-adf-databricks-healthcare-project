@@ -1,0 +1,25 @@
+{
+	"name": "ls_postgres_neon_sd",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"description": "This linked service will help ADF to find the correct database, schema, table information from the Postgres SQL server.",
+		"annotations": [],
+		"type": "PostgreSqlV2",
+		"typeProperties": {
+			"server": "ep-noisy-lake-bdwittnp-pooler.c-8.us-east-2.aws.neon.tech",
+			"port": 5432,
+			"database": "neondb",
+			"username": "neondb_owner",
+			"password": {
+				"type": "AzureKeyVaultSecret",
+				"store": {
+					"referenceName": "ls_key_vault_medicare_sd",
+					"type": "LinkedServiceReference"
+				},
+				"secretName": "postgres-neondb-password"
+			},
+			"sslMode": 2,
+			"authenticationType": "Basic"
+		}
+	}
+}

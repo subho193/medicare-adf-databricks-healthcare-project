@@ -1,0 +1,12 @@
+{
+	"name": "ls_key_vault_medicare_sd",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"description": "This linked service will help ADF to locate the correct secrets, keys and credential inside the key-vault storage account.",
+		"annotations": [],
+		"type": "AzureKeyVault",
+		"typeProperties": {
+			"baseUrl": "https://kv-medicare-sd.vault.azure.net/"
+		}
+	}
+}
