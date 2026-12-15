@@ -1,0 +1,12 @@
+{
+	"name": "ds_sql_db_metadata_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_az_sql_db_medicare_sd",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": []
+	}
+}
