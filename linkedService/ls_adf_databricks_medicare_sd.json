@@ -1,0 +1,20 @@
+{
+	"name": "ls_adf_databricks_medicare_sd",
+	"properties": {
+		"description": "This linked service will help ADF to locate the correct workspace inside the Databricks.",
+		"annotations": [],
+		"type": "AzureDatabricks",
+		"typeProperties": {
+			"domain": "https://adb-7405610355938993.13.azuredatabricks.net",
+			"accessToken": {
+				"type": "AzureKeyVaultSecret",
+				"store": {
+					"referenceName": "ls_key_vault_medicare_sd",
+					"type": "LinkedServiceReference"
+				},
+				"secretName": "databricks-access-token"
+			},
+			"existingClusterId": "1216-163508-kx42x7yz"
+		}
+	}
+}
