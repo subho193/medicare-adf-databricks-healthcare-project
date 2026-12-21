@@ -34,6 +34,8 @@
 			{
 				"name": "Ingest All Tables",
 				"type": "ForEach",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "Reading the List of Source Tables",
