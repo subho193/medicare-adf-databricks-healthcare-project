@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Reading the List of Source Tables",
+				"name": "Reading_the_List_of_Source_Tables",
 				"type": "Lookup",
 				"dependsOn": [],
 				"policy": {
@@ -32,11 +32,11 @@
 				}
 			},
 			{
-				"name": "Ingest All Tables",
+				"name": "Ingest_All_Tables",
 				"type": "ForEach",
 				"dependsOn": [
 					{
-						"activity": "Reading the List of Source Tables",
+						"activity": "Reading_the_List_of_Source_Tables",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -50,11 +50,11 @@
 					"isSequential": false,
 					"activities": [
 						{
-							"name": "Ingestion from Source to Silver",
+							"name": "Ingestion_from_Source_to_Silver",
 							"type": "ExecutePipeline",
 							"dependsOn": [
 								{
-									"activity": "In_Progress Status Update",
+									"activity": "In_Progress_Status_Update",
 									"dependencyConditions": [
 										"Succeeded"
 									]
@@ -83,40 +83,11 @@
 							}
 						},
 						{
-							"name": "In_Progress Status Update",
-							"type": "Script",
-							"dependsOn": [],
-							"policy": {
-								"timeout": "0.12:00:00",
-								"retry": 2,
-								"retryIntervalInSeconds": 30,
-								"secureOutput": false,
-								"secureInput": false
-							},
-							"userProperties": [],
-							"linkedServiceName": {
-								"referenceName": "ls_az_sql_db_medicare_sd",
-								"type": "LinkedServiceReference"
-							},
-							"typeProperties": {
-								"scripts": [
-									{
-										"type": "Query",
-										"text": {
-											"value": "Insert Into ctrl.audit_log (adf_run_id,table_id,stage,status,start_time)\nvalues\n('@{pipeline().parameters.pipeline_run_id}',@{item().table_id},'Source_TO_Silver','In_Progress',sysutcdatetime());",
-											"type": "Expression"
-										}
-									}
-								],
-								"scriptBlockExecutionTimeout": "02:00:00"
-							}
-						},
-						{
-							"name": "Failed Status Update",
+							"name": "Failed_Status_Update",
 							"type": "Script",
 							"dependsOn": [
 								{
-									"activity": "Ingestion from Source to Silver",
+									"activity": "Ingestion_from_Source_to_Silver",
 									"dependencyConditions": [
 										"Failed"
 									]
@@ -140,6 +111,35 @@
 										"type": "Query",
 										"text": {
 											"value": "UPDATE ctrl.audit_log\nSET status ='Failed', end_time = sysutcdatetime()\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						},
+						{
+							"name": "In_Progress_Status_Update",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_az_sql_db_medicare_sd",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "Insert Into ctrl.audit_log (adf_run_id,table_id,stage,status,start_time)\nvalues\n('@{pipeline().parameters.pipeline_run_id}',@{item().table_id},'Source_TO_Silver','In_Progress',sysutcdatetime());",
 											"type": "Expression"
 										}
 									}
