@@ -117,12 +117,126 @@
 								"type": "Expression"
 							},
 							"target_folder": {
-								"value": "@concat(\nactivity('Read Table Details').output.firstRow.source_schema_name,\n'/',\nactivity('Read Table Details').output.firstRow.source_table_name,\n'/',\nvariables('start_time')\n)",
+								"value": "@concat(\nactivity('Read Table Details').output.firstRow.source_system,\n'/',\nactivity('Read Table Details').output.firstRow.source_table_name,\n'/',\nvariables('start_time')\n)",
 								"type": "Expression"
 							}
 						}
 					}
 				]
+			},
+			{
+				"name": "Landing to Bronze Movement",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "Source To Landing Data Ingestion",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": "/project-medicare/medicare-adb-project-sd/landing_to_bronze",
+					"baseParameters": {
+						"source_system": {
+							"value": "@activity('Read Table Details').output.firstRow.source_system",
+							"type": "Expression"
+						},
+						"landing_table_name": {
+							"value": "@activity('Read Table Details').output.firstRow.source_table_name",
+							"type": "Expression"
+						},
+						"landing_pipeline_start_time": {
+							"value": "@variables('start_time')",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_adf_databricks_medicare_sd",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "Bronze to Silver Movement",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "Landing to Bronze Movement",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": "/project-medicare/medicare-adb-project-sd/bronze_to_silver",
+					"baseParameters": {
+						"bronze_table_name": {
+							"value": "@activity('Read Table Details').output.firstRow.bronze_table_name",
+							"type": "Expression"
+						},
+						"landing_pipeline_start_time": {
+							"value": "@variables('start_time')",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_adf_databricks_medicare_sd",
+					"type": "LinkedServiceReference"
+				}
+			},
+			{
+				"name": "Success Status Update",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Bronze to Silver Movement",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "ls_az_sql_db_medicare_sd",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "UPDATE ctrl.audit_log\nSET status ='Success', end_time = sysutcdatetime(), records_written = @{activity('Bronze to Silver Movement').output.runOutput}\nwhere table_id = @{pipeline().parameters.table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
 			}
 		],
 		"parameters": {
@@ -132,6 +246,10 @@
 			},
 			"sink_container": {
 				"type": "string"
+			},
+			"pipeline_run_id": {
+				"type": "string",
+				"defaultValue": "a2"
 			}
 		},
 		"variables": {
