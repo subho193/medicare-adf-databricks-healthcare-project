@@ -32,7 +32,7 @@
 				}
 			},
 			{
-				"name": "Ingest All Tables",
+				"name": "Ingestion_of_all_tables",
 				"type": "ForEach",
 				"dependsOn": [
 					{
@@ -42,6 +42,7 @@
 						]
 					}
 				],
+				"userProperties": [],
 				"typeProperties": {
 					"items": {
 						"value": "@activity('Reading the List of Source Tables').output.value",
@@ -50,20 +51,102 @@
 					"isSequential": false,
 					"activities": [
 						{
-							"name": "Set variable1",
-							"type": "SetVariable",
+							"name": "In_Progress_Status_Update",
+							"type": "Script",
 							"dependsOn": [],
 							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 30,
 								"secureOutput": false,
 								"secureInput": false
 							},
 							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_az_sql_db_medicare_sd",
+								"type": "LinkedServiceReference"
+							},
 							"typeProperties": {
-								"variableName": "table_id",
-								"value": {
-									"value": "@item().table_id",
-									"type": "Expression"
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "Insert Into ctrl.audit_log (adf_run_id,table_id,stage,status,start_time)\nvalues\n('@{pipeline().parameters.pipeline_run_id}',@{item().table_id},'Source_TO_Silver','In_Progress',sysutcdatetime());",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						},
+						{
+							"name": "Executing_the_Inner_Pipeline",
+							"type": "ExecutePipeline",
+							"dependsOn": [
+								{
+									"activity": "In_Progress_Status_Update",
+									"dependencyConditions": [
+										"Succeeded"
+									]
 								}
+							],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_source_to_silver_inner",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"table_id": {
+										"value": "@string(item().table_id)",
+										"type": "Expression"
+									},
+									"sink_container": "landing-system",
+									"pipeline_run_id": {
+										"value": "@pipeline().parameters.pipeline_run_id",
+										"type": "Expression"
+									}
+								}
+							}
+						},
+						{
+							"name": "Failed_Status_Update",
+							"type": "Script",
+							"dependsOn": [
+								{
+									"activity": "Executing_the_Inner_Pipeline",
+									"dependencyConditions": [
+										"Failed"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_az_sql_db_medicare_sd",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "UPDATE ctrl.audit_log\nSET status ='Failed', end_time = sysutcdatetime()\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
 							}
 						}
 					]
