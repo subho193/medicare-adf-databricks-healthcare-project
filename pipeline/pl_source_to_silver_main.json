@@ -96,7 +96,7 @@
 							"userProperties": [],
 							"typeProperties": {
 								"pipeline": {
-									"referenceName": "pl_source_to_silver_inner",
+									"referenceName": "pl_source_to_silver_inner_v0",
 									"type": "PipelineReference"
 								},
 								"waitOnCompletion": true,
