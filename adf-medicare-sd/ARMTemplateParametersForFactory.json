@@ -1,0 +1,39 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-medicare-sd"
+		},
+		"ls_adls_medicare_sd_accountKey": {
+			"value": ""
+		},
+		"ls_adls_medicare_sd_properties_typeProperties_url": {
+			"value": "https://samedicaresd.dfs.core.windows.net/"
+		},
+		"ls_az_sql_db_medicare_sd_properties_typeProperties_server": {
+			"value": "sn-medicare-sd.database.windows.net"
+		},
+		"ls_az_sql_db_medicare_sd_properties_typeProperties_database": {
+			"value": "db-az-sql-medicare-sd"
+		},
+		"ls_az_sql_db_medicare_sd_properties_typeProperties_userName": {
+			"value": "subhajitd96"
+		},
+		"ls_key_vault_medicare_sd_properties_typeProperties_baseUrl": {
+			"value": "https://kv-medicare-sd.vault.azure.net/"
+		},
+		"ls_postgres_neon_sd_properties_typeProperties_server": {
+			"value": "ep-noisy-lake-bdwittnp-pooler.c-8.us-east-2.aws.neon.tech"
+		},
+		"ls_postgres_neon_sd_properties_typeProperties_database": {
+			"value": "neondb"
+		},
+		"ls_postgres_neon_sd_properties_typeProperties_username": {
+			"value": "neondb_owner"
+		},
+		"ls_adf_databricks_medicare_sd_properties_typeProperties_existingClusterId": {
+			"value": "1216-163508-kx42x7yz"
+		}
+	}
+}
