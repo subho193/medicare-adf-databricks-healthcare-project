@@ -19,6 +19,10 @@
 			"type": "string",
 			"defaultValue": "https://kv-medicare-sd.vault.azure.net/"
 		},
+		"ls_adf_databricks_medicare_sd_properties_typeProperties_existingClusterId": {
+			"type": "string",
+			"defaultValue": "1216-163508-kx42x7yz"
+		},
 		"ls_az_sql_db_medicare_sd_properties_typeProperties_server": {
 			"type": "string",
 			"defaultValue": "sn-medicare-sd.database.windows.net"
@@ -42,10 +46,6 @@
 		"ls_postgres_neon_sd_properties_typeProperties_username": {
 			"type": "string",
 			"defaultValue": "neondb_owner"
-		},
-		"ls_adf_databricks_medicare_sd_properties_typeProperties_existingClusterId": {
-			"type": "string",
-			"defaultValue": "1216-163508-kx42x7yz"
 		}
 	},
 	"variables": {
@@ -85,6 +85,43 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_medicare_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"source_sink_container": {
+						"type": "string"
+					},
+					"source_sink_folder_path": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().source_sink_folder_path",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().source_sink_container",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_medicare_sd')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_adls_parquet')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -121,6 +158,31 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_adls_medicare_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adf_databricks_medicare_sd')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "This linked service will help ADF to locate the correct workspace inside the Databricks.",
+				"annotations": [],
+				"type": "AzureDatabricks",
+				"typeProperties": {
+					"domain": "https://adb-7405610355938993.13.azuredatabricks.net",
+					"accessToken": {
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "ls_key_vault_medicare_sd",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "databricks-access-token"
+					},
+					"existingClusterId": "[parameters('ls_adf_databricks_medicare_sd_properties_typeProperties_existingClusterId')]"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_key_vault_medicare_sd')]"
 			]
 		},
 		{
@@ -182,68 +244,6 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/ls_adf_databricks_medicare_sd')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "This linked service will help ADF to locate the correct workspace inside the Databricks.",
-				"annotations": [],
-				"type": "AzureDatabricks",
-				"typeProperties": {
-					"domain": "https://adb-7405610355938993.13.azuredatabricks.net",
-					"accessToken": {
-						"type": "AzureKeyVaultSecret",
-						"store": {
-							"referenceName": "ls_key_vault_medicare_sd",
-							"type": "LinkedServiceReference"
-						},
-						"secretName": "databricks-access-token"
-					},
-					"existingClusterId": "[parameters('ls_adf_databricks_medicare_sd_properties_typeProperties_existingClusterId')]"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_key_vault_medicare_sd')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adls_csv')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adls_medicare_sd",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"source_sink_container": {
-						"type": "string"
-					},
-					"source_sink_folder_path": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "Binary",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"folderPath": {
-							"value": "@dataset().source_sink_folder_path",
-							"type": "Expression"
-						},
-						"fileSystem": {
-							"value": "@dataset().source_sink_container",
-							"type": "Expression"
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adls_medicare_sd')]"
-			]
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/ds_postgres_neon_sd')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -280,6 +280,235 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_az_sql_db_medicare_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_silver_to_gold')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Reading the List of Source Tables",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "SELECT table_id, gold_table_name FROM ctrl.table_config\nWHERE is_active = 1 and stage = 'SILVER_TO_GOLD';",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_sql_db_metadata_sd",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "Ingestion_of_all_tables",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Reading the List of Source Tables",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Reading the List of Source Tables').output.value",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"activities": [
+								{
+									"name": "In_Progress_Status_Update",
+									"type": "Script",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"linkedServiceName": {
+										"referenceName": "ls_az_sql_db_medicare_sd",
+										"type": "LinkedServiceReference"
+									},
+									"typeProperties": {
+										"scripts": [
+											{
+												"type": "Query",
+												"text": {
+													"value": "Insert Into ctrl.audit_log (adf_run_id,table_id,stage,status,start_time)\nvalues\n('@{pipeline().parameters.pipeline_run_id}',@{item().table_id},'Silver_TO_Gold','In_Progress',sysutcdatetime());",
+													"type": "Expression"
+												}
+											}
+										],
+										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								},
+								{
+									"name": "Failed_Status_Update",
+									"type": "Script",
+									"dependsOn": [
+										{
+											"activity": "Silver_To_Gold",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"linkedServiceName": {
+										"referenceName": "ls_az_sql_db_medicare_sd",
+										"type": "LinkedServiceReference"
+									},
+									"typeProperties": {
+										"scripts": [
+											{
+												"type": "Query",
+												"text": {
+													"value": "UPDATE ctrl.audit_log\nSET status ='Failed', end_time = sysutcdatetime()\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+													"type": "Expression"
+												}
+											}
+										],
+										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								},
+								{
+									"name": "Silver_To_Gold",
+									"type": "DatabricksNotebook",
+									"dependsOn": [
+										{
+											"activity": "In_Progress_Status_Update",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"notebookPath": {
+											"value": "/project-medicare/medicare-adb-project-sd/Gold/NB_@{item().gold_table_name}",
+											"type": "Expression"
+										}
+									},
+									"linkedServiceName": {
+										"referenceName": "ls_adf_databricks_medicare_sd",
+										"type": "LinkedServiceReference"
+									}
+								},
+								{
+									"name": "Success Status Update",
+									"type": "Script",
+									"dependsOn": [
+										{
+											"activity": "Silver_To_Gold",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"linkedServiceName": {
+										"referenceName": "ls_az_sql_db_medicare_sd",
+										"type": "LinkedServiceReference"
+									},
+									"typeProperties": {
+										"scripts": [
+											{
+												"type": "Query",
+												"text": {
+													"value": "UPDATE ctrl.audit_log\nSET status ='Success', end_time = sysutcdatetime(), records_written = @{activity('Silver_To_Gold').output.runOutput.records_written}\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+													"type": "Expression"
+												}
+											}
+										],
+										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								},
+								{
+									"name": "Pipeline_Failure_Message",
+									"type": "Fail",
+									"dependsOn": [
+										{
+											"activity": "Silver_To_Gold",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"message": "Silver to Gold Pipeline is Failed!",
+										"errorCode": "500"
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"pipeline_run_id": {
+						"type": "string",
+						"defaultValue": "ab05"
+					}
+				},
+				"variables": {
+					"table_id": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_sql_db_metadata_sd')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_az_sql_db_medicare_sd')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_databricks_medicare_sd')]"
 			]
 		},
 		{
@@ -554,79 +783,6 @@
 				"[concat(variables('factoryId'), '/datasets/ds_adls_parquet')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_adf_databricks_medicare_sd')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_az_sql_db_medicare_sd')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_test_data_ingestion')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Source To Target Data Ingestion Test",
-						"description": "This activity helps to check if data is flowing from source to target.",
-						"type": "Copy",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "PostgreSqlV2Source",
-								"query": "select * from public.hospitals;",
-								"queryTimeout": "02:00:00"
-							},
-							"sink": {
-								"type": "ParquetSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "ParquetWriteSettings"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"typeConversion": true,
-								"typeConversionSettings": {
-									"allowDataTruncation": true,
-									"treatBooleanAsNumber": false
-								}
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "ds_postgres_neon_sd",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "ds_adls_parquet",
-								"type": "DatasetReference",
-								"parameters": {
-									"target_container": "testing-system",
-									"target_folder": "test-folder"
-								}
-							}
-						]
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_postgres_neon_sd')]",
-				"[concat(variables('factoryId'), '/datasets/ds_adls_parquet')]"
 			]
 		},
 		{
@@ -1131,18 +1287,19 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/pl_silver_to_gold')]",
+			"name": "[concat(parameters('factoryName'), '/pl_test_data_ingestion')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
 			"properties": {
 				"activities": [
 					{
-						"name": "Reading the List of Source Tables",
-						"type": "Lookup",
+						"name": "Source To Target Data Ingestion Test",
+						"description": "This activity helps to check if data is flowing from source to target.",
+						"type": "Copy",
 						"dependsOn": [],
 						"policy": {
 							"timeout": "0.12:00:00",
-							"retry": 2,
+							"retry": 0,
 							"retryIntervalInSeconds": 30,
 							"secureOutput": false,
 							"secureInput": false
@@ -1150,213 +1307,56 @@
 						"userProperties": [],
 						"typeProperties": {
 							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderQuery": {
-									"value": "SELECT table_id, gold_table_name FROM ctrl.table_config\nWHERE is_active = 1 and stage = 'SILVER_TO_GOLD';",
-									"type": "Expression"
-								},
-								"queryTimeout": "02:00:00",
-								"partitionOption": "None"
+								"type": "PostgreSqlV2Source",
+								"query": "select * from public.hospitals;",
+								"queryTimeout": "02:00:00"
 							},
-							"dataset": {
-								"referenceName": "ds_sql_db_metadata_sd",
+							"sink": {
+								"type": "ParquetSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "ParquetWriteSettings"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_postgres_neon_sd",
 								"type": "DatasetReference",
 								"parameters": {}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "Ingestion_of_all_tables",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Reading the List of Source Tables",
-								"dependencyConditions": [
-									"Succeeded"
-								]
 							}
 						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Reading the List of Source Tables').output.value",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"activities": [
-								{
-									"name": "In_Progress_Status_Update",
-									"type": "Script",
-									"dependsOn": [],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"linkedServiceName": {
-										"referenceName": "ls_az_sql_db_medicare_sd",
-										"type": "LinkedServiceReference"
-									},
-									"typeProperties": {
-										"scripts": [
-											{
-												"type": "Query",
-												"text": {
-													"value": "Insert Into ctrl.audit_log (adf_run_id,table_id,stage,status,start_time)\nvalues\n('@{pipeline().parameters.pipeline_run_id}',@{item().table_id},'Silver_TO_Gold','In_Progress',sysutcdatetime());",
-													"type": "Expression"
-												}
-											}
-										],
-										"scriptBlockExecutionTimeout": "02:00:00"
-									}
-								},
-								{
-									"name": "Failed_Status_Update",
-									"type": "Script",
-									"dependsOn": [
-										{
-											"activity": "Silver_To_Gold",
-											"dependencyConditions": [
-												"Failed"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"linkedServiceName": {
-										"referenceName": "ls_az_sql_db_medicare_sd",
-										"type": "LinkedServiceReference"
-									},
-									"typeProperties": {
-										"scripts": [
-											{
-												"type": "Query",
-												"text": {
-													"value": "UPDATE ctrl.audit_log\nSET status ='Failed', end_time = sysutcdatetime()\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
-													"type": "Expression"
-												}
-											}
-										],
-										"scriptBlockExecutionTimeout": "02:00:00"
-									}
-								},
-								{
-									"name": "Silver_To_Gold",
-									"type": "DatabricksNotebook",
-									"dependsOn": [
-										{
-											"activity": "In_Progress_Status_Update",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"notebookPath": {
-											"value": "/project-medicare/medicare-adb-project-sd/Gold/NB_@{item().gold_table_name}",
-											"type": "Expression"
-										}
-									},
-									"linkedServiceName": {
-										"referenceName": "ls_adf_databricks_medicare_sd",
-										"type": "LinkedServiceReference"
-									}
-								},
-								{
-									"name": "Success Status Update",
-									"type": "Script",
-									"dependsOn": [
-										{
-											"activity": "Silver_To_Gold",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 2,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"linkedServiceName": {
-										"referenceName": "ls_az_sql_db_medicare_sd",
-										"type": "LinkedServiceReference"
-									},
-									"typeProperties": {
-										"scripts": [
-											{
-												"type": "Query",
-												"text": {
-													"value": "UPDATE ctrl.audit_log\nSET status ='Success', end_time = sysutcdatetime(), records_written = @{activity('Silver_To_Gold').output.runOutput.records_written}\nwhere table_id = @{item().table_id} and adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
-													"type": "Expression"
-												}
-											}
-										],
-										"scriptBlockExecutionTimeout": "02:00:00"
-									}
-								},
-								{
-									"name": "Pipeline_Failure_Message",
-									"type": "Fail",
-									"dependsOn": [
-										{
-											"activity": "Silver_To_Gold",
-											"dependencyConditions": [
-												"Failed"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"message": "Silver to Gold Pipeline is Failed!",
-										"errorCode": "500"
-									}
+						"outputs": [
+							{
+								"referenceName": "ds_adls_parquet",
+								"type": "DatasetReference",
+								"parameters": {
+									"target_container": "testing-system",
+									"target_folder": "test-folder"
 								}
-							]
-						}
+							}
+						]
 					}
 				],
 				"policy": {
 					"elapsedTimeMetric": {}
 				},
-				"parameters": {
-					"pipeline_run_id": {
-						"type": "string",
-						"defaultValue": "ab05"
-					}
-				},
-				"variables": {
-					"table_id": {
-						"type": "String"
-					}
-				},
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_sql_db_metadata_sd')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_az_sql_db_medicare_sd')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_adf_databricks_medicare_sd')]"
+				"[concat(variables('factoryId'), '/datasets/ds_postgres_neon_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_parquet')]"
 			]
 		},
 		{
@@ -1645,6 +1645,57 @@
 									"type": "Expression"
 								}
 							}
+						}
+					},
+					{
+						"name": "Pipeline Failure Message - CSV",
+						"type": "Fail",
+						"dependsOn": [
+							{
+								"activity": "Source_To_Silver_CSV",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"message": "The Master Pipeline has failed - CSV",
+							"errorCode": "500"
+						}
+					},
+					{
+						"name": "Pipeline Failure Message - Postgres",
+						"type": "Fail",
+						"dependsOn": [
+							{
+								"activity": "Source_To_Silver_Postgres",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"message": "The Master Pipeline has failed - Postgres",
+							"errorCode": "500"
+						}
+					},
+					{
+						"name": "Pipeline Failure Message - Gold",
+						"type": "Fail",
+						"dependsOn": [
+							{
+								"activity": "Silver_To_Gold",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"message": "The Master Pipeline has failed - Gold",
+							"errorCode": "500"
 						}
 					}
 				],
