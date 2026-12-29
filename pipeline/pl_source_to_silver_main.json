@@ -148,6 +148,23 @@
 								],
 								"scriptBlockExecutionTimeout": "02:00:00"
 							}
+						},
+						{
+							"name": "Pipeline_Failed_Message",
+							"type": "Fail",
+							"dependsOn": [
+								{
+									"activity": "Executing_the_Inner_Pipeline",
+									"dependencyConditions": [
+										"Failed"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"message": "Source to Silver Pipeline is FAILED!",
+								"errorCode": "500"
+							}
 						}
 					]
 				}
