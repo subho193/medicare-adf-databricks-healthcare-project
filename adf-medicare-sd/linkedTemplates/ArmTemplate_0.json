@@ -1315,6 +1315,23 @@
 										],
 										"scriptBlockExecutionTimeout": "02:00:00"
 									}
+								},
+								{
+									"name": "Pipeline_Failure_Message",
+									"type": "Fail",
+									"dependsOn": [
+										{
+											"activity": "Silver_To_Gold",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"message": "Silver to Gold Pipeline is Failed!",
+										"errorCode": "500"
+									}
 								}
 							]
 						}
@@ -1494,6 +1511,23 @@
 											}
 										],
 										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								},
+								{
+									"name": "Pipeline_Failed_Message",
+									"type": "Fail",
+									"dependsOn": [
+										{
+											"activity": "Executing_the_Inner_Pipeline",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"message": "Source to Silver Pipeline is FAILED!",
+										"errorCode": "500"
 									}
 								}
 							]
