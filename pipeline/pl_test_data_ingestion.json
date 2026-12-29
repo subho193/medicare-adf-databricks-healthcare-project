@@ -48,7 +48,7 @@
 				],
 				"outputs": [
 					{
-						"referenceName": "ds_adls_sink_sd",
+						"referenceName": "ds_adls_parquet",
 						"type": "DatasetReference",
 						"parameters": {
 							"target_container": "testing-system",
