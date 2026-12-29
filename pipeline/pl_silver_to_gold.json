@@ -180,6 +180,23 @@
 								],
 								"scriptBlockExecutionTimeout": "02:00:00"
 							}
+						},
+						{
+							"name": "Pipeline_Failure_Message",
+							"type": "Fail",
+							"dependsOn": [
+								{
+									"activity": "Silver_To_Gold",
+									"dependencyConditions": [
+										"Failed"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"message": "Silver to Gold Pipeline is Failed!",
+								"errorCode": "500"
+							}
 						}
 					]
 				}
