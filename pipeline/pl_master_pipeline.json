@@ -82,6 +82,57 @@
 						}
 					}
 				}
+			},
+			{
+				"name": "Pipeline Failure Message - CSV",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Source_To_Silver_CSV",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": "The Master Pipeline has failed - CSV",
+					"errorCode": "500"
+				}
+			},
+			{
+				"name": "Pipeline Failure Message - Postgres",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Source_To_Silver_Postgres",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": "The Master Pipeline has failed - Postgres",
+					"errorCode": "500"
+				}
+			},
+			{
+				"name": "Pipeline Failure Message - Gold",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Silver_To_Gold",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": "The Master Pipeline has failed - Gold",
+					"errorCode": "500"
+				}
 			}
 		],
 		"annotations": []
