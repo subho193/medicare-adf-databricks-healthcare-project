@@ -1,15 +1,15 @@
 {
-	"name": "ds_source_csv",
+	"name": "ds_adls_csv",
 	"properties": {
 		"linkedServiceName": {
 			"referenceName": "ls_adls_medicare_sd",
 			"type": "LinkedServiceReference"
 		},
 		"parameters": {
-			"source_container": {
+			"source_sink_container": {
 				"type": "string"
 			},
-			"source_folder_path": {
+			"source_sink_folder_path": {
 				"type": "string"
 			}
 		},
@@ -19,11 +19,11 @@
 			"location": {
 				"type": "AzureBlobFSLocation",
 				"folderPath": {
-					"value": "@dataset().source_folder_path",
+					"value": "@dataset().source_sink_folder_path",
 					"type": "Expression"
 				},
 				"fileSystem": {
-					"value": "@dataset().source_container",
+					"value": "@dataset().source_sink_container",
 					"type": "Expression"
 				}
 			}

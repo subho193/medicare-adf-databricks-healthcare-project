@@ -1,5 +1,5 @@
 {
-	"name": "ds_adls_sink_sd",
+	"name": "ds_adls_parquet",
 	"properties": {
 		"linkedServiceName": {
 			"referenceName": "ls_adls_medicare_sd",
