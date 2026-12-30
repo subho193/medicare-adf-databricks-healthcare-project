@@ -50,6 +50,7 @@
 			},
 			{
 				"name": "Silver_To_Gold",
+				"description": "This Pipeline Helps create Gold Layer Tables!",
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
