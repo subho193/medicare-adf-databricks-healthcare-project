@@ -1988,6 +1988,44 @@
 				"[concat(variables('factoryId'), '/pipelines/pl_silver_to_gold')]",
 				"[concat(variables('factoryId'), '/pipelines/pl_send_email')]"
 			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tg_scheduled_01')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_master_pipeline",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Day",
+						"interval": 1,
+						"startTime": "2026-12-31T19:30:00",
+						"timeZone": "India Standard Time",
+						"schedule": {
+							"minutes": [
+								0
+							],
+							"hours": [
+								5
+							]
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_master_pipeline')]"
+			]
 		}
 	]
 }
