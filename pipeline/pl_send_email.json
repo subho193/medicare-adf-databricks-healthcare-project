@@ -70,7 +70,10 @@
 				"userProperties": [],
 				"typeProperties": {
 					"variableName": "email_signature_content",
-					"value": "Subhajit Dutta\nData Engineer @Medicare LLP"
+					"value": {
+						"value": "Subhajit Dutta \\n\nData Engineer at Medicare LLP",
+						"type": "Expression"
+					}
 				}
 			},
 			{
