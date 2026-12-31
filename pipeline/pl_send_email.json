@@ -69,7 +69,7 @@
 				},
 				"userProperties": [],
 				"typeProperties": {
-					"variableName": "email_signature",
+					"variableName": "email_signature_content",
 					"value": "Subhajit Dutta\nData Engineer @Medicare LLP"
 				}
 			},
@@ -124,6 +124,54 @@
 						"type": "DatasetReference"
 					}
 				}
+			},
+			{
+				"name": "logic_app_full_body",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "Status Table Output",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "email_body",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "email_footer",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "email_signature",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "email_subject",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "logic_app_full_body_content",
+					"value": {
+						"value": "{\n\"recipient_email\":@{pipeline().globalParameters.recipient_email},\n\"email_subject\":@{variables('email_subject_content')},\n\"email_body\":@{variables('email_body_content')},\n\"status_table\":@{activity('Status Table Output').output.value},\n\"email_footer\":@{variables('email_footer_content')},\n\"email_signature\":@{variables('email_signature_content')}\n}",
+						"type": "Expression"
+					}
+				}
 			}
 		],
 		"parameters": {
@@ -138,10 +186,13 @@
 			"email_footer_content": {
 				"type": "String"
 			},
-			"email_signature": {
+			"email_signature_content": {
 				"type": "String"
 			},
 			"email_subject_content": {
+				"type": "String"
+			},
+			"logic_app_full_body_content": {
 				"type": "String"
 			}
 		},
