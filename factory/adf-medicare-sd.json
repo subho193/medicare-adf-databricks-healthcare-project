@@ -5,6 +5,10 @@
 			"recipient_email": {
 				"type": "string",
 				"value": "subhajit.sds3@gmail.com"
+			},
+			"environment": {
+				"type": "string",
+				"value": "DEV"
 			}
 		},
 		"trustModeClaimForMi": {
