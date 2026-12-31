@@ -1,0 +1,11 @@
+{
+	"name": "pl_send_email",
+	"properties": {
+		"parameters": {
+			"pipeline_run_id": {
+				"type": "string"
+			}
+		},
+		"annotations": []
+	}
+}
