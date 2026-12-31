@@ -72,6 +72,36 @@
 					"variableName": "email_signature",
 					"value": "Subhajit Dutta\nData Engineer @Medicare LLP"
 				}
+			},
+			{
+				"name": "email_subject",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "email_subject_content",
+					"value": {
+						"value": "@{pipeline().globalParameters.environment} | | 'Medicare Pipeline Run ID: '\n@{pipeline().parameters.pipeline_run_id}",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "Lookup1",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": []
 			}
 		],
 		"parameters": {
@@ -87,6 +117,9 @@
 				"type": "String"
 			},
 			"email_signature": {
+				"type": "String"
+			},
+			"email_subject_content": {
 				"type": "String"
 			}
 		},
