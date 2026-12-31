@@ -76,7 +76,14 @@
 			{
 				"name": "email_subject",
 				"type": "SetVariable",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Failed Status Counter",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"secureOutput": false,
 					"secureInput": false
@@ -85,7 +92,7 @@
 				"typeProperties": {
 					"variableName": "email_subject_content",
 					"value": {
-						"value": "@{pipeline().globalParameters.environment} | | 'Medicare Pipeline Run ID: '\n@{pipeline().parameters.pipeline_run_id}",
+						"value": "@{pipeline().globalParameters.environment} | @{if(greater(activity('Failed Status Counter').output.firstRow.status_count,0),'FAILED','SUCCESS')} | 'Medicare Pipeline Run ID: '@{pipeline().parameters.pipeline_run_id}",
 						"type": "Expression"
 					}
 				}
