@@ -134,6 +134,35 @@
 					"message": "The Master Pipeline has failed - Gold",
 					"errorCode": "500"
 				}
+			},
+			{
+				"name": "Send_Email_Activity",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "Silver_To_Gold",
+						"dependencyConditions": [
+							"Completed"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_send_email",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"pipeline_run_id": {
+							"value": "@pipeline().RunId",
+							"type": "Expression"
+						}
+					}
+				}
 			}
 		],
 		"annotations": []
