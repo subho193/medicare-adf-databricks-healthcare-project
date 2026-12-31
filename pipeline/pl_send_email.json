@@ -91,7 +91,7 @@
 				}
 			},
 			{
-				"name": "Lookup1",
+				"name": "Failed Status Counter",
 				"type": "Lookup",
 				"dependsOn": [],
 				"policy": {
@@ -101,7 +101,22 @@
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select count(*) as status_count from ctrl.audit_log\nwhere adf_run_id = '@{pipeline().parameters.pipeline_run_id}' and \nlower(status) != 'success';",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_sql_db_metadata_sd",
+						"type": "DatasetReference"
+					}
+				}
 			}
 		],
 		"parameters": {
