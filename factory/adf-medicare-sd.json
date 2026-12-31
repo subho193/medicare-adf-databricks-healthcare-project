@@ -1,6 +1,12 @@
 {
 	"name": "adf-medicare-sd",
 	"properties": {
+		"globalParameters": {
+			"recipient_email": {
+				"type": "string",
+				"value": "subhajit.sds3@gmail.com"
+			}
+		},
 		"trustModeClaimForMi": {
 			"value": "Disabled",
 			"editable": true,
