@@ -168,7 +168,7 @@
 				"typeProperties": {
 					"variableName": "logic_app_full_body_content",
 					"value": {
-						"value": "{\n\"recipient_email\":@{pipeline().globalParameters.recipient_email},\n\"email_subject\":@{variables('email_subject_content')},\n\"email_body\":@{variables('email_body_content')},\n\"status_table\":@{activity('Status Table Output').output.value},\n\"email_footer\":@{variables('email_footer_content')},\n\"email_signature\":@{variables('email_signature_content')}\n}",
+						"value": "{\n\"recipient_email\":\"@{pipeline().globalParameters.recipient_email}\",\n\"email_subject\":\"@{variables('email_subject_content')}\",\n\"email_body\":\"@{variables('email_body_content')}\",\n\"status_table\":\"@{activity('Status Table Output').output.value}\",\n\"email_footer\":\"@{variables('email_footer_content')}\",\n\"email_signature\":\"@{variables('email_signature_content')}\"\n}",
 						"type": "Expression"
 					}
 				}
@@ -210,7 +210,8 @@
 		],
 		"parameters": {
 			"pipeline_run_id": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "865820f1-bdfa-441f-9429-dc3be98f3571"
 			}
 		},
 		"variables": {
