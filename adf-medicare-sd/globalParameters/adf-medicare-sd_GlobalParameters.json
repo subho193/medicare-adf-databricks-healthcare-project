@@ -1,1 +1,14 @@
-{}
+{
+	"recipient_email": {
+		"type": "string",
+		"value": "subhajit.sds3@gmail.com"
+	},
+	"environment": {
+		"type": "string",
+		"value": "DEV"
+	},
+	"logic_app_url": {
+		"type": "string",
+		"value": "https://prod-25.centralindia.logic.azure.com:443/workflows/83f37717d03f4bbea891a0c058f620cf/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=UE9K0ViL-zOsmyypJzuvAlI7RtV-tA-TIo7ayt2i-SQ"
+	}
+}

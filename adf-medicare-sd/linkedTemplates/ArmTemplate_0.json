@@ -1360,6 +1360,255 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/pl_send_email')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Status Table Output",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select * from ctrl.audit_log\nwhere adf_run_id = '@{pipeline().parameters.pipeline_run_id}';",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_sql_db_metadata_sd",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "email_body",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_body_content",
+							"value": "Ingestion and Transformation process for Medicare project has been completed and below is the status:"
+						}
+					},
+					{
+						"name": "email_footer",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_footer_content",
+							"value": "Please contact the admin team at: adminsupport@medicare.com"
+						}
+					},
+					{
+						"name": "email_signature",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_signature_content",
+							"value": {
+								"value": "Subhajit Dutta \\n\nData Engineer at Medicare LLP",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "email_subject",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Failed Status Counter",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_subject_content",
+							"value": {
+								"value": "@{pipeline().globalParameters.environment} | @{if(greater(activity('Failed Status Counter').output.firstRow.status_count,0),'FAILED','SUCCESS')} | Medicare Pipeline Run ID: @{pipeline().parameters.pipeline_run_id}",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Failed Status Counter",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select count(*) as status_count from ctrl.audit_log\nwhere adf_run_id = '@{pipeline().parameters.pipeline_run_id}' and \nlower(status) != 'success';",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_sql_db_metadata_sd",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						}
+					},
+					{
+						"name": "logic_app_full_body",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Status Table Output",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "email_body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "email_footer",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "email_signature",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "email_subject",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "logic_app_full_body_content",
+							"value": {
+								"value": "{\n\"recipient_email\":\"@{pipeline().globalParameters.recipient_email}\",\n\"email_subject\":\"@{variables('email_subject_content')}\",\n\"email_body\":\"@{variables('email_body_content')}\",\n\"status_table\":@{activity('Status Table Output').output.value},\n\"email_footer\":\"@{variables('email_footer_content')}\",\n\"email_signature\":\"@{variables('email_signature_content')}\"\n}",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Email_Sender_Logic_App",
+						"type": "WebActivity",
+						"dependsOn": [
+							{
+								"activity": "logic_app_full_body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "POST",
+							"headers": {
+								"Content-Type": "application/json"
+							},
+							"url": {
+								"value": "@pipeline().globalParameters.logic_app_url",
+								"type": "Expression"
+							},
+							"body": {
+								"value": "@variables('logic_app_full_body_content')",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"pipeline_run_id": {
+						"type": "string",
+						"defaultValue": "865820f1-bdfa-441f-9429-dc3be98f3571"
+					}
+				},
+				"variables": {
+					"email_body_content": {
+						"type": "String"
+					},
+					"email_footer_content": {
+						"type": "String"
+					},
+					"email_signature_content": {
+						"type": "String"
+					},
+					"email_subject_content": {
+						"type": "String"
+					},
+					"logic_app_full_body_content": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_sql_db_metadata_sd')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/pl_source_to_silver_main')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1614,6 +1863,7 @@
 					},
 					{
 						"name": "Silver_To_Gold",
+						"description": "This Pipeline Helps create Gold Layer Tables!",
 						"type": "ExecutePipeline",
 						"dependsOn": [
 							{
@@ -1697,6 +1947,35 @@
 							"message": "The Master Pipeline has failed - Gold",
 							"errorCode": "500"
 						}
+					},
+					{
+						"name": "Send_Email_Activity",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Silver_To_Gold",
+								"dependencyConditions": [
+									"Completed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_send_email",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"pipeline_run_id": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							}
+						}
 					}
 				],
 				"policy": {
@@ -1706,7 +1985,8 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/pipelines/pl_source_to_silver_main')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_silver_to_gold')]"
+				"[concat(variables('factoryId'), '/pipelines/pl_silver_to_gold')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_send_email')]"
 			]
 		}
 	]
