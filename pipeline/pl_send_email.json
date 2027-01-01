@@ -71,7 +71,7 @@
 				"typeProperties": {
 					"variableName": "email_signature_content",
 					"value": {
-						"value": "Subhajit Dutta \\n\nData Engineer at Medicare LLP",
+						"value": "@concat('Subhajit Dutta', '\n', 'Data Engineer at Medicare LLP')",
 						"type": "Expression"
 					}
 				}
